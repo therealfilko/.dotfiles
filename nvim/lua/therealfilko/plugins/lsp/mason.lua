@@ -1,10 +1,12 @@
--- nvim/lua/therealfilko/plugins/mason.lua
 return {
-    "williamboman/mason.nvim",
+    "mason-org/mason.nvim",
+
     dependencies = {
-        "williamboman/mason-lspconfig.nvim",
+        "mason-org/mason-lspconfig.nvim",
         "WhoIsSethDaniel/mason-tool-installer.nvim",
+        "neovim/nvim-lspconfig",
     },
+
     config = function()
         require("mason").setup({
             ui = {
@@ -15,26 +17,33 @@ return {
                 },
             },
         })
+
         require("mason-lspconfig").setup({
             ensure_installed = {
-                "ts_ls",
                 "html",
+                "gopls",
+                "clangd",
+                "ts_ls",
+                "pyright",
+                "ruff",
                 "cssls",
+                "marksman",
+                "templ",
                 "tailwindcss",
                 "lua_ls",
-                "gopls",
-                "ruff"
+                "docker_language_server",
             },
-            automatic_installation = true,
+
+            -- We enable the servers ourselves in lspconfig.lua
+            automatic_enable = false,
         })
+
         require("mason-tool-installer").setup({
             ensure_installed = {
                 "prettier",
                 "stylua",
                 "eslint_d",
                 "mypy",
-                "pyright",
-                "ruff"
             },
         })
     end,
