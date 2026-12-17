@@ -1,0 +1,26 @@
+# Ignore everything by default
+/*
+
+# Git
+!/.gitignore
+
+# Emacs configuration
+!/early-init.el
+!/init.el
+!/config.org
+
+# Custom scripts
+!/scripts/
+/scripts/*
+!/scripts/*.el
+
+# Custom themes
+!/themes/
+/themes/*
+!/themes/*.el
+
+# Documentation
+!/README.md
+
+# Emacs lock files
+.#*

@@ -76,3 +76,5 @@ alias stream='mpv av://v4l2:/dev/video4 --fullscreen --demuxer-lavf-o=input_form
 
 
 alias pmr='ping 192.168.1.1'
+
+alias emacs='emacsclient -c -n'

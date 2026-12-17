@@ -1,0 +1,573 @@
+#+TITLE: TheRealFilko's GNU Emacs Config
+#+AUTHOR: TheRealFilko
+#+DESCRIPTION: my personal config
+#+STARTUP: showeverything
+#+OPTION: toc:2
+
+* TABLE OF CONTENTS :toc:
+- [[#todo][TODO:]]
+- [[#interessante-sachen][Interessante Sachen]]
+- [[#important-programgs-to-load-first][IMPORTANT PROGRAMGS TO LOAD FIRST]]
+  - [[#adding-the-scripts-directory-to-path][Adding the scripts directory to path]]
+  - [[#sourcing-the-scripts][Sourcing the scripts]]
+- [[#backup-files][Backup Files]]
+- [[#default][Default]]
+- [[#dashboard][Dashboard]]
+- [[#diminish][Diminish]]
+- [[#evil-mode][Evil Mode]]
+- [[#fonts][FONTS]]
+- [[#general-keybindings][General Keybindings]]
+  - [[#macos-modifier-keys][macOS Modifier Keys]]
+- [[#org-mode][Org mode]]
+  - [[#enabling-table-of-contents][Enabling Table of Contents]]
+  - [[#enabling-org-bullets][Enabling Org Bullets]]
+- [[#magic][Magic]]
+- [[#minibuffer-escape][Minibuffer Escape]]
+- [[#nerd-icons][Nerd Icons]]
+- [[#project-management][Project Management]]
+- [[#shells][Shells]]
+  - [[#eshell][Eshell]]
+  - [[#ghostel][Ghostel]]
+  - [[#evil-ghostel][Evil Ghostel]]
+  - [[#ghostel-toggle][Ghostel Toggle]]
+- [[#treesitter][Treesitter]]
+- [[#theme][Theme]]
+  - [[#transparenz][Transparenz]]
+  - [[#theme-gruvbox][Theme Gruvbox]]
+- [[#vertico-ivy-alternative][Vertico (Ivy Alternative)]]
+  - [[#consult][Consult]]
+  - [[#marginalia][Marginalia]]
+  - [[#orderless][Orderless]]
+- [[#which-key][WHICH-KEY]]
+
+* TODO: 
+- Unbedingt gucken, wie ich Font automatisch eingestellt bekomme ohne ein Reload zu machen.
+- LSP, Definitions und GO-TO-DEFINITION
+- Magit anwenden und basics lernen
+- fuzzy finder richtig konfigurieren mit pf
+- vertikale Linie einfügen für bestimmte Dateien, wie in NeoVim
+  
+* Interessante Sachen
+- RSS Feed
+- Kalender mit Sync
+
+* IMPORTANT PROGRAMGS TO LOAD FIRST
+
+** Adding the scripts directory to path
+#+begin_src emacs-lisp
+  ;;; init.el -*- lexical-binding: t; -*-
+  (add-to-list 'load-path "~/.config/emacs/scripts/")
+#+end_src
+
+** Sourcing the scripts
+#+begin_src emacs-lisp
+(require 'elpaca-setup)  ;; The Elpaca Package Manager
+(require 'buffer-move)   ;; Buffer-move for better window management
+#+end_src
+
+
+* Backup Files
+
+Move Backup Files to trash
+
+#+begin_src emacs-lisp
+  (setq backup-directory-alist '((".*" . "~/.Trash/")))
+#+end_src
+
+
+* Default
+
+#+begin_src emacs-lisp
+(menu-bar-mode -1)
+(tool-bar-mode -1)
+(scroll-bar-mode -1)
+
+(global-display-line-numbers-mode 1)
+(global-visual-line-mode t)
+(setq display-line-numbers-type 'relative)
+
+(electric-indent-mode -1)
+(electric-pair-mode 1)
+(setq org-edit-src-content-indentation 0)
+;; The following prevents <> from auto-pairing when electric-pair-mode is on.
+;; Otherwise, org-tempo is broken when you try to <s TAB...
+(add-hook 'org-mode-hook (lambda ()
+           (setq-local electric-pair-inhibit-predicate
+                   `(lambda (c)
+                  (if (char-equal c ?<) t (,electric-pair-inhibit-predicate c))))))
+#+end_src
+
+
+* Dashboard
+
+#+begin_src emacs-lisp
+(use-package dashboard
+  :ensure t
+  :init
+  (setq initial-buffer-choice #'dashboard-open
+        dashboard-banner-logo-title "Welcome back, Filko!"
+        dashboard-startup-banner 'official
+        dashboard-center-content t
+        dashboard-vertically-center-content t
+        dashboard-projects-backend 'project-el
+        dashboard-icon-type 'nerd-icons
+        dashboard-display-icons-p t
+        dashboard-set-heading-icons t
+        dashboard-set-file-icons t
+        dashboard-items '((recents . 5)
+                          (projects . 5)
+                          (bookmarks . 3)
+                          (agenda . 5)))
+  :config
+  (add-hook 'elpaca-after-init-hook
+            #'dashboard-insert-startupify-lists)
+  (add-hook 'elpaca-after-init-hook
+            #'dashboard-initialize)
+  (dashboard-setup-startup-hook))
+#+end_src
+
+* Diminish
+Verstecke Modis in der Statusbar (muss einzeln mit :diminish versehen werden)
+(use-package diminish)
+
+* Evil Mode
+
+#+begin_src emacs-lisp
+  (use-package evil
+    :ensure t
+    :init
+    (setq evil-want-integration t)
+    (setq evil-want-keybinding nil)
+    (setq evil-vsplit-window-right t)
+    (setq evil-split-window-below t)
+    (setq evil-want-C-u-scroll t)
+    (setq evil-want-C-d-scroll t)
+    :config
+    (evil-mode 1)
+
+    ;; Exit insert mode with Ctrl+C
+    (define-key evil-insert-state-map (kbd "C-c") #'evil-normal-state)
+    (define-key evil-replace-state-map (kbd "C-c") #'evil-normal-state)
+    (define-key evil-visual-state-map (kbd "C-c") #'evil-normal-state)
+
+    ;; Center cursor after scrolling down
+    (define-key evil-normal-state-map (kbd "C-d")
+  	      (lambda ()
+  		(interactive)
+  		(call-interactively #'evil-scroll-down)
+  		(recenter)))
+
+    ;; Center cursor after scrolling up
+    (define-key evil-normal-state-map (kbd "C-u")
+  	      (lambda ()
+  		(interactive)
+  		(call-interactively #'evil-scroll-up)
+  		(recenter))))
+
+  (use-package evil-collection
+    :ensure t
+    :after evil
+    :config
+    (setq evil-collection-mode-list '(dashboard dired ibuffer magit))
+    (evil-collection-init))
+
+  (use-package evil-tutor
+    :ensure t)
+
+  (use-package emacs
+    :ensure nil
+    :config
+    (setq ring-bell-function #'ignore))
+
+  ;; ORG Mode Enter für Links öffnen und Tab für max/min für Überschriften
+  (with-eval-after-load 'evil
+    (with-eval-after-load 'org
+      (evil-define-key '(normal motion) org-mode-map
+        (kbd "RET") #'org-open-at-point
+        (kbd "TAB") #'org-cycle)))
+#+end_src
+
+
+* FONTS
+
+#+begin_src emacs-lisp
+(set-face-attribute 'default nil
+		    :font "JetBrains Mono"
+		    :height 230
+		    :weight 'medium)
+(set-face-attribute 'variable-pitch nil
+		    :font "Ubuntu"
+		    :height 230
+		    :weight 'medium)
+(set-face-attribute 'fixed-pitch nil
+		    :font "JetBrains Mono"
+		    :height 230
+		    :weight 'medium)
+
+
+(add-to-list 'default-frame-alist '(font . "JetBrains Mono-11"))
+
+(setq-default line-spacing 0.12)
+#+end_src
+
+* General Keybindings
+
+** macOS Modifier Keys
+
+#+begin_src emacs-lisp
+(setq ns-alternate-modifier 'none
+      ns-right-alternate-modifier 'meta)
+#+end_src
+
+#+begin_src emacs-lisp
+(use-package general
+  :ensure t
+  :config
+  (general-evil-setup)
+
+  ;; set up 'SPC' as the global leader key
+  (general-create-definer therealfilko/leader-keys
+    :states '(normal insert visual emacs)
+    :keymaps 'override
+    :prefix "SPC" ;;set leaderkey
+    :global-prefix "M-SPC") ;; access leader in insert mode
+
+  (therealfilko/leader-keys
+    "e" '(:ignore t :wk "Evaluate")
+    "e b" '(eval-buffer :wk "Evaluate elisp in buffer")
+    "e d" '(eval-defun :wk "Evaluate defun containing or after point")
+    "e e" '(eval-expression :wk "Evaluate and elisp expression")
+    "e l" '(eval-last-sexp :wk "Evaluate elisp expression before point")
+    "e r" '(eval-region :wk "Evaluate elisp in region"))
+
+  (therealfilko/leader-keys
+    "SPC" '(execute-extended-command :wk "M-x") 
+    "f f" '(find-file :wk "Find file")
+    "f c" '((lambda () (interactive) (find-file "~/.config/emacs/config.org")) :wk "Edit emacs config")
+    "f r" '(consult-recent-file :wk "Find recent files")
+    "f v" '(dired-jump :wk "Open file directory")
+    "TAB TAB" '(comment-line :wk "Comment lines"))
+
+  (therealfilko/leader-keys
+  "g" '(:ignore t :wk "Git")
+  "g s" '(magit-status :wk "Magit status")
+  "g /" '(magit-dispatch :wk "Git commands")
+  "g ." '(magit-file-dispatch :wk "File commands")
+  "g b" '(magit-branch-checkout :wk "Switch branch")
+  "g B" '(magit-blame-addition :wk "Git blame")
+  "g C" '(magit-clone :wk "Clone repository")
+  "g F" '(magit-fetch :wk "Fetch")
+  "g L" '(magit-log-buffer-file :wk "File history")
+  "g S" '(magit-file-stage :wk "Stage file")
+  "g U" '(magit-file-unstage :wk "Unstage file"))
+  
+  (therealfilko/leader-keys
+    "b" '(:ignore t :wk "buffer")
+    "b b" '(switch-to-buffer :wk "Switch buffer")
+    "b i" '(ibuffer :wk "Ibuffer")
+    "b k" '(kill-this-buffer :wk "Kill this buffer")
+    "b n" '(next-buffer :wk "Next buffer")
+    "b p" '(previous-buffer :wk "Previous buffer")
+    "b r" '(revert-buffer :wk "Reload buffer"))
+
+  (therealfilko/leader-keys
+    "h" '(:ignore t :wk "Help")
+    "h f" '(describe-function :wk "Describe function")
+    "h v" '(describe-variable :wk "Describe variable")
+    "h r r" '((lambda () (interactive) (load-file "~/.config/emacs/init.el")) :wk "Reload emacs config"))
+  
+  (therealfilko/leader-keys
+    "m" '(:ignore t :wk "Org")
+    "m a" '(org-agenda :wk "Org agenda")
+    "m e" '(org-export-dispatch :wk "Org export dispatch")
+    "m i" '(org-toggle-item :wk "Org toggle item")
+    "m t" '(org-todo :wk "Org todo")
+    "m B" '(org-babel-tangle :wk "Org babel tangle")
+    "m T" '(org-todo-list :wk "Org todo list"))
+
+  (therealfilko/leader-keys
+    "m b" '(:ignore t :wk "Tables")
+    "m b -" '(org-table-insert-hline :wk "Insert hline in table"))
+
+  (therealfilko/leader-keys
+    "m d" '(:ignore t :wk "Date/deadline")
+    "m d t" '(org-time-stamp :wk "Org time stamp"))
+
+  (require 'project)
+
+  (therealfilko/leader-keys
+    "p" '(project-prefix-map :wk "Project"))
+
+  (general-define-key
+   :keymaps 'project-prefix-map
+   "v" '(project-dired :wk "Project view"))
+
+  (therealfilko/leader-keys
+    "t" '(:ignore t :wk "Toggle")
+    "t l" '(dispray-line-numbers-mode :wk "Toggle line numbers")
+    "t g" '(therealfilko/ghostel-toggle :wk "Toggle terminal")
+    "t t" '(visual-line-mode :wk "Toggle truncated lines"))
+  
+  (therealfilko/leader-keys
+    "w" '(:ignore t :wk "Windows")
+    ;; Window splits
+    "w c" '(evil-window-delete :wk "Close window")
+    "w n" '(evil-window-new :wk "New window")
+    "w s" '(evil-window-split :wk "Horizontal split window")
+    "w v" '(evil-window-vsplit :wk "Vertical split window")
+    ;; Window motions
+    "w h" '(evil-window-left :wk "Window left")
+    "w j" '(evil-window-down :wk "Window down")
+    "w k" '(evil-window-up :wk "Window up")
+    "w l" '(evil-window-right :wk "Window right")
+    "w w" '(evil-window-next :wk "Goto next window")
+    ;; Move Windows
+    "w H" '(buf-move-left :wk "Buffer move left")
+    "w J" '(buf-move-down :wk "Buffer move down")
+    "w K" '(buf-move-up :wk "Buffer move up")
+    "w L" '(buf-move-right :wk "Buffer move right"))
+
+  )
+
+#+end_src
+
+
+* Org mode
+
+** Enabling Table of Contents
+#+begin_src emacs-lisp
+(use-package toc-org
+  :ensure t
+  :commands toc-org-enable
+  :init (add-hook 'org-mode-hook 'toc-org-enable))
+#+end_src
+
+** Enabling Org Bullets
+#+begin_src emacs-lisp
+(add-hook 'org-mode-hook 'org-indent-mode)
+(use-package org-bullets :ensure t)
+(add-hook 'org-mode-hook (lambda () (org-bullets-mode 1)))
+#+end_src
+
+#+begin_src emacs-lisp
+(require 'org-tempo)
+#+end_src
+
+* Magic
+Emacs git client
+#+begin_src emacs-lisp
+(use-package magit
+  :ensure t)
+#+end_src
+
+* Minibuffer Escape
+By default, Emacs requires you to hit ESC three times to escape quit the minibuffer.
+
+#+begin_src emacs-lisp
+  (global-set-key [escape] 'keyboard-escape-quit)
+#+end_src
+
+* Nerd Icons
+#+begin_src emacs-lisp
+(use-package nerd-icons
+  :ensure t
+  :custom
+  (nerd-icons-font-family "Symbols Nerd Font Mono"))
+
+(use-package nerd-icons-dired
+  :ensure t
+  :hook (dired-mode . nerd-icons-dired-mode))
+
+(use-package nerd-icons-ibuffer
+  :ensure t
+  :hook (ibuffer-mode . nerd-icons-ibuffer-mode))
+
+(use-package nerd-icons-completion
+  :ensure t
+  :after (marginalia nerd-icons)
+  :config
+  (nerd-icons-completion-mode 1)
+  (add-hook 'marginalia-mode-hook
+            #'nerd-icons-completion-marginalia-setup)
+  (nerd-icons-completion-marginalia-setup))
+#+end_src
+
+* Project Management
+
+#+begin_src emacs-lisp
+(use-package project
+  :ensure nil)
+#+end_src
+
+* Shells
+
+** Eshell
+
+#+begin_src emacs-lisp
+(use-package eshell-syntax-highlighting
+  :ensure t
+  :after esh-mode
+  :config
+  (eshell-syntax-highlighting-global-mode 1))
+
+(setq eshell-rc-script (concat user-emacs-directory "eshell/profile")
+      eshell-aliases-file (concat user-emacs-directory "eshell/aliases")
+      eshell-history-size 5000
+      eshell-buffer-maximum-lines 5000
+      eshell-hist-ignoredups t
+      eshell-scroll-to-bottom-on-input t
+      eshell-visual-commands '("bash" "fish" "htop" "ssh" "top" "zsh"))
+#+end_src
+
+** Ghostel
+
+#+begin_src emacs-lisp
+(use-package ghostel
+  :ensure t
+  :commands (ghostel ghostel-project)
+  :custom
+  (ghostel-shell "/bin/zsh")
+  :init
+  (add-to-list 'display-buffer-alist
+               '((derived-mode . ghostel-mode)
+                 (display-buffer-reuse-window display-buffer-at-bottom)
+                 (window-height . 0.3)))
+  :hook
+  (ghostel-mode . (lambda ()
+                    (display-line-numbers-mode -1))))
+#+end_src
+
+** Evil Ghostel
+
+#+begin_src emacs-lisp
+(use-package evil-ghostel
+  :ensure t
+  :after (ghostel evil)
+  :hook (ghostel-mode . evil-ghostel-mode))
+#+end_src
+
+** Ghostel Toggle
+
+#+begin_src emacs-lisp
+(defun therealfilko/ghostel-toggle ()
+  (interactive)
+  (if (derived-mode-p 'ghostel-mode)
+      (quit-window)
+    (if (project-current)
+        (call-interactively #'ghostel-project)
+      (call-interactively #'ghostel))))
+#+end_src
+ 
+
+* Treesitter
+#+begin_src emacs-lisp
+(use-package treesit-auto
+  :ensure t
+  :custom
+  (treesit-auto-install 'prompt) ; Fragt dich beim Öffnen einer Datei, ob die Grammatik installiert werden soll
+  :config
+  (treesit-auto-add-to-auto-mode-alist 'all)
+  (global-treesit-auto-mode))
+#+end_src
+
+
+* Theme
+
+** Transparenz
+
+#+begin_src emacs-lisp
+(add-to-list 'default-frame-alist '(alpha-background . 85))
+(set-frame-parameter nil 'alpha-background 85)
+#+end_src
+
+** Theme Gruvbox
+
+#+begin_src emacs-lisp
+(use-package gruvbox-theme
+  :ensure t
+  :defer t)
+
+(elpaca-wait)
+
+(defun my/apply-theme (appearance)
+  (mapc #'disable-theme custom-enabled-themes)
+  (pcase appearance
+    ('light (load-theme 'gruvbox-light-hard t))
+    ('dark (load-theme 'gruvbox-dark-hard t))))
+
+(add-hook 'ns-system-appearance-change-functions #'my/apply-theme)
+
+(when (boundp 'ns-system-appearance)
+  (my/apply-theme ns-system-appearance))
+#+end_src
+
+* Vertico (Ivy Alternative)
+
+#+begin_src emacs-lisp
+(use-package vertico
+  :ensure t
+  :custom
+  (vertico-cycle t)
+  (vertico-count 10)
+  (vertico-resize t)
+  :init
+  (vertico-mode 1))
+
+(setq enable-recursive-minibuffers t)
+#+end_src
+
+** Consult
+
+#+begin_src emacs-lisp
+(use-package consult
+  :ensure t
+  :bind
+  (("C-x b" . consult-buffer)
+   ("C-x B" . consult-buffer-other-window)))
+
+(recentf-mode 1)
+#+end_src
+
+** Marginalia
+
+#+begin_src emacs-lisp
+(use-package marginalia
+  :ensure t
+  :init
+  (marginalia-mode 1))
+#+end_src
+
+** Orderless
+
+#+begin_src emacs-lisp
+(use-package orderless
+  :ensure t
+  :custom
+  (completion-styles '(orderless basic))
+  (completion-category-defaults nil)
+  (completion-category-overrides
+   '((file (styles partial-completion)))))
+#+end_src
+
+
+* WHICH-KEY
+#+begin_src emacs-lisp
+(use-package which-key
+  :ensure nil
+  :diminish
+  :init
+  (which-key-mode 1)
+  :config
+  (setq which-key-side-window-location 'bottom
+	which-key-sort-order #'which-key-key-order-alpha
+	which-key-sort-uppercase-first nil
+	which-key-add-column-padding 1
+	which-key-max-display-column nil
+	which-key-min-display-lines 6
+	which-key-side-window-slot -10
+	which-key-side-window-max-height 0.25
+	which-key-idle-delay 0.8
+	which-key-max-description-length 25
+	which-key-allow-imprecise-window-fit nil
+	which-key-separator " -> "))
+#+end_src
