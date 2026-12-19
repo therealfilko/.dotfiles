@@ -30,7 +30,7 @@
   - [[#ghostel][Ghostel]]
   - [[#evil-ghostel][Evil Ghostel]]
   - [[#ghostel-toggle][Ghostel Toggle]]
-- [[#treesitter][Treesitter]]
+- [[#tree-sitter][TREE-SITTER]]
 - [[#theme][Theme]]
   - [[#transparenz][Transparenz]]
   - [[#theme-gruvbox][Theme Gruvbox]]
@@ -126,6 +126,7 @@ Move Backup Files to trash
   (dashboard-setup-startup-hook))
 #+end_src
 
+
 * Diminish
 Verstecke Modis in der Statusbar (muss einzeln mit :diminish versehen werden)
 (use-package diminish)
@@ -191,24 +192,24 @@ Verstecke Modis in der Statusbar (muss einzeln mit :diminish versehen werden)
 * FONTS
 
 #+begin_src emacs-lisp
-(set-face-attribute 'default nil
-		    :font "JetBrains Mono"
-		    :height 230
-		    :weight 'medium)
-(set-face-attribute 'variable-pitch nil
-		    :font "Ubuntu"
-		    :height 230
-		    :weight 'medium)
-(set-face-attribute 'fixed-pitch nil
-		    :font "JetBrains Mono"
-		    :height 230
-		    :weight 'medium)
+  (set-face-attribute 'default nil
+                      :family "JetBrains Mono"
+                      :height 230
+                      :weight 'medium)
 
+  (set-face-attribute 'variable-pitch nil
+                      :family "Ubuntu"
+                      :height 230
+                      :weight 'medium)
 
-(add-to-list 'default-frame-alist '(font . "JetBrains Mono-11"))
+  (set-face-attribute 'fixed-pitch nil
+                      :family "JetBrains Mono"
+                      :height 230
+                      :weight 'medium)
 
-(setq-default line-spacing 0.12)
+  (setq-default line-spacing 0.12)
 #+end_src
+
 
 * General Keybindings
 
@@ -459,15 +460,32 @@ By default, Emacs requires you to hit ESC three times to escape quit the minibuf
 #+end_src
  
 
-* Treesitter
+* TREE-SITTER
+
 #+begin_src emacs-lisp
-(use-package treesit-auto
-  :ensure t
-  :custom
-  (treesit-auto-install 'prompt) ; Fragt dich beim Öffnen einer Datei, ob die Grammatik installiert werden soll
+(use-package treesit
+  :ensure nil
+  :demand t
   :config
-  (treesit-auto-add-to-auto-mode-alist 'all)
-  (global-treesit-auto-mode))
+  (setopt
+   ;; Ask before installing missing grammars
+   treesit-auto-install-grammar 'ask
+
+   ;; Enable selected Tree-sitter modes
+   treesit-enabled-modes
+   '(java-ts-mode
+     js-ts-mode
+     markdown-ts-mode
+     typescript-ts-mode
+     tsx-ts-mode
+     mhtml-ts-mode
+     css-ts-mode
+     go-ts-mode
+     go-mod-ts-mode
+     json-ts-mode
+     yaml-ts-mode
+     dockerfile-ts-mode
+     bash-ts-mode)))
 #+end_src
 
 
